@@ -1,4 +1,4 @@
-import { countdownParts, parseTaiwanSaleTime, taiwanClock } from "./clock.js";
+import { countdownParts, liveEdgeGapSeconds, parseTaiwanSaleTime, taiwanClock } from "./clock.js";
 
 const clockTime = document.querySelector("#clock-time");
 const clockDate = document.querySelector("#clock-date");
@@ -13,6 +13,7 @@ const video = document.querySelector("#clock-video");
 const loadVideo = document.querySelector("#load-video");
 const openPip = document.querySelector("#open-pip");
 const videoStatus = document.querySelector("#video-status");
+const playbackDiagnostic = document.querySelector("#playback-diagnostic");
 
 let timebase = { unixMs: Date.now(), perfMs: performance.now() };
 let saleTimestamp = null;
@@ -39,6 +40,18 @@ function renderClock() {
       `${remaining.days} 天 ${padded(remaining.hours)}:${padded(remaining.minutes)}:${padded(remaining.seconds)}`;
     countdownMessage.textContent = remaining.done ? "開賣時間已到。" : "";
   }
+}
+
+function renderPlaybackDiagnostic() {
+  if (video.paused || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+    playbackDiagnostic.textContent = "播放後顯示播放器直播尾端差；實際延遲請比較影片畫面與上方大時鐘。";
+    return;
+  }
+
+  const gap = liveEdgeGapSeconds(video.seekable, video.currentTime);
+  playbackDiagnostic.textContent = gap === null
+    ? "瀏覽器未提供可定位的直播尾端；請比較影片畫面與上方大時鐘。"
+    : `播放器距可定位直播尾端約 ${gap.toFixed(1)} 秒；這不是影片畫面的實際延遲。`;
 }
 
 function updateSaleTime() {
@@ -186,19 +199,26 @@ openPip.addEventListener("click", async () => {
 });
 
 video.addEventListener("playing", () => {
-  videoStatus.textContent = "影片正在播放。子母畫面顯示的時間可能落後網頁數秒。";
+  videoStatus.textContent = "影片正在播放；請比較影片畫面與上方大時鐘，延遲可能明顯。";
+  renderPlaybackDiagnostic();
+});
+video.addEventListener("waiting", () => {
+  videoStatus.textContent = "影片正在等待新資料；若頻繁緩衝，請記錄網路狀態與伺服器訊息。";
 });
 video.addEventListener("error", () => {
   videoStatus.textContent = video.error?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
     ? "此瀏覽器無法解析即時 HLS 影片；請在 iPhone Safari 測試，若仍失敗請檢查伺服器記錄。"
     : "即時影片播放失敗；請確認伺服器仍在執行，並查看伺服器記錄。";
 });
+video.addEventListener("timeupdate", renderPlaybackDiagnostic);
+video.addEventListener("progress", renderPlaybackDiagnostic);
+video.addEventListener("pause", renderPlaybackDiagnostic);
 video.addEventListener("enterpictureinpicture", () => {
-  videoStatus.textContent = "子母畫面已開啟；請切到其他 App，觀察秒數是否持續改變。";
+  videoStatus.textContent = "子母畫面已開啟；切到其他 App，觀察秒數與時間落差是否持續變化。";
 });
 video.addEventListener("webkitpresentationmodechanged", () => {
   if (video.webkitPresentationMode === "picture-in-picture") {
-    videoStatus.textContent = "子母畫面已開啟；請切到其他 App，觀察秒數是否持續改變。";
+    videoStatus.textContent = "子母畫面已開啟；切到其他 App，觀察秒數與時間落差是否持續變化。";
   }
 });
 
@@ -213,5 +233,6 @@ setInterval(() => { void syncClock(); }, 60000);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     void syncClock();
+    renderPlaybackDiagnostic();
   }
 });

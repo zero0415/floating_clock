@@ -56,3 +56,12 @@ export function countdownParts(targetMs, nowMs) {
     done: remainingMs === 0,
   };
 }
+
+export function liveEdgeGapSeconds(seekable, currentTime) {
+  if (seekable.length === 0 || !Number.isFinite(currentTime)) {
+    return null;
+  }
+
+  const edge = seekable.end(seekable.length - 1);
+  return Number.isFinite(edge) && edge >= currentTime ? edge - currentTime : null;
+}
