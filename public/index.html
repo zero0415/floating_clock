@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#081123">
+    <meta name="description" content="台灣時間大時鐘、開賣倒數與 iPhone Safari 即時影片子母畫面實驗。">
+    <title>台灣時間 · 懸浮時鐘實驗</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <main class="layout">
+      <header class="masthead">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span> FLOATING CLOCK / 實驗版</div>
+        <span class="region">ASIA / TAIPEI · UTC+08:00</span>
+      </header>
+
+      <section class="clock-card" aria-labelledby="clock-title">
+        <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span> 台灣標準時間</div>
+        <h1 id="clock-title">掌握每一秒。</h1>
+        <time id="clock-time" class="clock-face" aria-label="台灣現在時間">--:--:--</time>
+        <div class="clock-footer">
+          <span id="clock-date">----/--/--</span>
+          <span>台灣時間 · UTC+8</span>
+        </div>
+      </section>
+
+      <div class="panels">
+        <section class="panel" aria-labelledby="countdown-title">
+          <div class="panel-heading">
+            <div>
+              <span class="section-number">01 / COUNTDOWN</span>
+              <h2 id="countdown-title">開賣倒數</h2>
+            </div>
+            <label class="switch-label" for="countdown-toggle">
+              <input id="countdown-toggle" type="checkbox">
+              <span>啟用</span>
+            </label>
+          </div>
+          <div id="countdown-fields" hidden>
+            <label class="field-label" for="sale-time">預定開賣時間（台灣時間）</label>
+            <input id="sale-time" type="datetime-local">
+            <p class="hint">輸入的時間固定以 UTC+8 解讀，不使用手機所在地時區。</p>
+            <div id="countdown-value" class="countdown-value" aria-label="距離開賣">-- 天 --:--:--</div>
+            <p id="countdown-message" class="hint" role="status"></p>
+          </div>
+          <p id="countdown-empty" class="hint">需要搶票或限時開賣？啟用後設定日期與時間。</p>
+        </section>
+
+        <section class="panel" aria-labelledby="pip-title">
+          <div class="panel-heading">
+            <div>
+              <span class="section-number">02 / PICTURE IN PICTURE</span>
+              <h2 id="pip-title">跨 App 懸浮時鐘</h2>
+            </div>
+            <span class="experiment-tag">iOS SAFARI 實驗</span>
+          </div>
+          <p class="panel-copy">這是伺服器持續更新的真影片，不靠網頁在背景執行。子母畫面只顯示台灣時間，不包含開賣倒數。</p>
+          <video id="clock-video" class="video-preview" controls playsinline preload="none" aria-label="即時台灣時間影片"></video>
+          <div class="buttons">
+            <button id="load-video" class="button button-primary" type="button">載入即時影片</button>
+            <button id="open-pip" class="button button-secondary" type="button">開啟子母畫面</button>
+          </div>
+          <p id="video-status" class="hint" role="status">先載入影片，再點影片上的播放鍵。</p>
+          <p class="caution">HLS 影片會落後實際時間數秒；能否在 iPhone 切換 App 後持續更新，仍需真機驗證。</p>
+        </section>
+      </div>
+
+      <footer class="page-footer">
+        <span id="time-source" role="status">正在與伺服器校時…</span>
+        <span>時間來源：伺服器／裝置系統時鐘，未驗證 NTP。</span>
+      </footer>
+    </main>
+  </body>
+</html>

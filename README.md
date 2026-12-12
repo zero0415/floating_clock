@@ -1,3 +1,30 @@
-# Floating Clock
+# 台灣時間 · iPhone Safari 子母畫面實驗
 
-Web clock experiment for iPhone Safari Picture-in-Picture.
+一個獨立實作的台灣時間大時鐘：手機版網頁、可選的開賣倒數，以及透過真正持續更新的影片嘗試在 iPhone Safari 切換 App 後顯示時鐘。**iPhone 背景播放與子母畫面的實際行為尚未經真機驗證**，這是供測試的原型，不是原生 iOS App。
+
+## 在電腦啟動
+
+需要 Node.js 20+ 與安裝在 `PATH` 的 FFmpeg（含 `libx264`、AAC 編碼器與 HLS 封裝器）。沒有 FFmpeg 時，網頁時鐘與倒數仍可使用，但即時影片會顯示錯誤；也可以用 `FFMPEG_PATH` 指定執行檔。
+
+```powershell
+node --version
+ffmpeg -version
+npm start
+```
+
+瀏覽 `http://localhost:3000`。`npm test` 使用 Node.js 內建測試工具，不需要安裝 npm 套件。伺服器預設使用 3000 埠，可設定 `PORT`。
+
+## 在 iPhone 測試跨 App
+
+1. 電腦與 iPhone 連到同一個可信任的 Wi-Fi；確保 Windows 防火牆允許此伺服器的連入連線。在 iPhone Safari 開啟 `http://<電腦區網 IP>:3000`（把占位符換成電腦實際的區網 IP）。若要從外網連線，請用 HTTPS 反向代理公開一個持續運行的 Node/FFmpeg 主機；單純的 GitHub Pages 等靜態託管無法產生即時影片。
+2. 等待網頁顯示校時狀態，按「載入即時影片」，再**在影片的原生控制列按播放**。如果 FFmpeg 尚未產出串流，載入按鈕會等待片段就緒；播放失敗時請查看網頁訊息與伺服器記錄。
+3. 影片播放後按「開啟子母畫面」。若 Safari 不提供程式化按鈕，試影片原生控制列或進入全螢幕後的子母畫面按鈕。切到其他 App，觀察小視窗的秒數至少 15 秒是否持續變化，再回到 Safari 比較網頁時間。若只有影片畫面靜止、播放中斷或沒有 PiP 控制項，請記錄 iOS 版本、影片／網頁狀態與伺服器訊息；不能把它當成已驗證可用。
+
+Safari 的程式化子母畫面 API 可能要求 HTTPS 與使用者手勢；區網 HTTP 是方便的初步測試方式，若無法開啟請改用 HTTPS。某些桌面瀏覽器能播放完整 HLS 檔案，卻無法解析**即時** HLS 清單；桌面預覽的成敗不能代替 iPhone Safari 真機測試，網頁時鐘仍可獨立使用。
+
+## 運作方式與限制
+
+- 伺服器每 0.5 秒以自己的**系統時鐘**計算 `Asia/Taipei` 時間，繪製不同的影片畫面，交由 FFmpeg 編成 H.264/AAC 的即時 HLS；AAC 是靜音音軌。Safari 播放的是普通 `<video>`，不依賴切換 App 後可能停止的網頁 JavaScript，也沒有使用 iOS 不支援的 Document Picture-in-Picture 或 `canvas.captureStream()`。
+- HLS 通常落後實際時間數秒，延遲會隨裝置與網路變化。PiP **只顯示台灣時間，不顯示開賣倒數**；不要用 PiP 秒數判斷精確開賣時刻，更無法保證小數秒精度。背景持續更新及實際延遲仍須 iPhone 真機測試。
+- 網頁時鐘透過 `/api/time` 的三次往返取最短延遲樣本估算伺服器時間；頁尾顯示來源及實測往返時間。失去連線時明確退回裝置系統時間。這不是外部授時服務或 NTP 驗證，準確度取決於**伺服器系統時鐘是否已校時**及網路延遲；倒數輸入固定以台灣 UTC+8 解讀。
+- 主機需持續運行 Node 與 FFmpeg，維持外部可連線的 HTTPS 網址及足夠的影片頻寬；無法只部署靜態檔案。伺服器會在作業系統暫存資料夾建立專用串流目錄，正常關閉時清理。若編碼器缺失／意外停止，影片狀態會報錯，但一般網頁時鐘不會隨之停止。
